@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build filtered playlist.m3u
+      - name: Build FAST/CDN playlist.m3u
         run: |
           python3 - << 'EOF'
           import urllib.request
@@ -38,6 +38,29 @@ jobs:
               "magic"
           ]
 
+          trusted_hosts = (
+              "amagi.tv",
+              "wurl.com",
+              "akamaized.net",
+              "cloudfront.net",
+              "bozztv.com",
+              "ottera.tv",
+              "klowdtv.com",
+              "sofast.tv",
+              "frequency.stream",
+              "getpublica.com",
+              "mediatailor",
+              "transmit.live",
+              "rakuten",
+              "xumo",
+              "roku",
+              "vizio",
+              "samsung",
+              "lg",
+              "fastly.live.brightcove.com",
+          )
+
+          blocked_tags = ("[geo-blocked]", "[not 24/7]")
           headers = {"User-Agent": "Mozilla/5.0"}
           seen = set()
           entries = []
@@ -55,15 +78,22 @@ jobs:
               while i < len(lines):
                   if lines[i].startswith("#EXTINF:"):
                       extinf = lines[i]
-                      matched = include_all or any(k in extinf.lower() for k in keywords)
+                      extinf_lower = extinf.lower()
+                      matched = include_all or any(k in extinf_lower for k in keywords)
                       j = i + 1
                       extras = []
                       while j < len(lines) and lines[j].startswith("#") and not lines[j].startswith("#EXTINF:"):
                           extras.append(lines[j])
                           j += 1
-                      if matched and j < len(lines) and lines[j].startswith("http"):
+                      if (
+                          matched
+                          and not any(tag in extinf_lower for tag in blocked_tags)
+                          and j < len(lines)
+                          and lines[j].startswith("https://")
+                      ):
                           stream_url = lines[j]
-                          if stream_url not in seen:
+                          url_lower = stream_url.lower()
+                          if any(host in url_lower for host in trusted_hosts) and stream_url not in seen:
                               seen.add(stream_url)
                               block = [extinf] + extras + [stream_url]
                               entries.append("\n".join(block))
@@ -76,7 +106,7 @@ jobs:
               if entries:
                   out.write("\n".join(entries) + "\n")
 
-          print(f"Total channels written: {len(entries)}")
+          print(f"Total FAST/CDN channels written: {len(entries)}")
           EOF
 
       - name: Commit and push updated playlist
@@ -86,4 +116,3 @@ jobs:
           git add playlist.m3u
           git commit -m "Auto-update playlist" || exit 0
           git push
- 
