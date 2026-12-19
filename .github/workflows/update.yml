@@ -17,7 +17,7 @@ jobs:
 
       - name: Fetch and filter Pluto TV & Samsung TV Plus
         run: |
-          echo "#EXTM3U" > playlist.m3u8
+          echo "#EXTM3U" > playlist.m3u
           curl -sL "https://i.mjh.nz/PlutoTV/us.m3u8" -o pluto.m3u8
           curl -sL "https://i.mjh.nz/SamsungTVPlus/all.m3u8" -o samsung.m3u8
 
@@ -28,7 +28,7 @@ jobs:
               "cbs sports", "fox sports", "bein sports", "nfl", "mlb", "pga"
           ]
 
-          out = open("playlist.m3u8", "a", encoding="utf-8")
+          out = open("playlist.m3u", "a", encoding="utf-8")
 
           for fname in ["pluto.m3u8", "samsung.m3u8"]:
               try:
@@ -49,6 +49,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add playlist.m3u8
+          git add playlist.m3u
           git commit -m "Auto-update playlist" || exit 0
           git push
